@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Placement Intel — Find Jobs & Internships</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f0f0f; color: #fff; min-height: 100vh; }
+    header { padding: 40px 20px; text-align: center; border-bottom: 1px solid #222; }
+    header h1 { font-size: 2.5rem; color: #4f8ef7; }
+    header p { color: #888; margin-top: 8px; }
+    .search-box { display: flex; justify-content: center; gap: 12px; padding: 40px 20px; }
+    .search-box input { width: 400px; padding: 14px 20px; border-radius: 8px; border: 1px solid #333; background: #1a1a1a; color: #fff; font-size: 1rem; }
+    .search-box button { padding: 14px 28px; background: #4f8ef7; color: #fff; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+    .search-box button:hover { background: #3a7de0; }
+    #results { max-width: 900px; margin: 0 auto; padding: 20px; }
+    .loading { text-align: center; color: #888; padding: 40px; }
+    .job-card { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 24px; margin-bottom: 16px; }
+    .job-card h3 { color: #4f8ef7; font-size: 1.1rem; margin-bottom: 8px; }
+    .job-card p { color: #aaa; font-size: 0.9rem; line-height: 1.6; }
+    .tag { display: inline-block; background: #2a2a2a; color: #4f8ef7; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; margin: 4px 4px 0 0; }
+    .stats { display: flex; gap: 20px; justify-content: center; padding: 20px; flex-wrap: wrap; }
+    .stat-card { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 20px 30px; text-align: center; }
+    .stat-card h2 { font-size: 2rem; color: #4f8ef7; }
+    .stat-card p { color: #888; font-size: 0.85rem; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎯 Placement Intel</h1>
+    <p>Real-time job & internship insights powered by Anakin</p>
+  </header>
+
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="e.g. machine learning, data science, python..." value="machine-learning"/>
+    <button onclick="search()">Search Jobs</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div id="results"></div>
+
+  <script>
+    async function search() {
+      const query = document.getElementById('searchInput').value.trim().replace(/ /g, '-');
+      const results = document.getElementById('results');
+      const stats = document.getElementById('stats');
+      
+      results.innerHTML = '<div class="loading">⏳ Scraping Internshala with Anakin... please wait 15-20 seconds</div>';
+      stats.innerHTML = '';
+
+      try {
+        const res = await fetch(`/api/jobs?q=${query}`);
+        const json = await res.json();
+
+        if (!json.success || !json.data) {
+          results.innerHTML = '<div class="loading">❌ Something went wrong. Try again.</div>';
+          return;
+        }
+
+        const content = json.data.markdown || json.data.content || JSON.stringify(json.data);
+        
+        // Extract lines that look like job listings
+        const lines = content.split('\n').filter(l => l.trim().length > 20);
+        
+        // Show stats
+        stats.innerHTML = `
+          <div class="stat-card"><h2>${lines.length}</h2><p>Data points extracted</p></div>
+          <div class="stat-card"><h2>${query.replace(/-/g,' ')}</h2><p>Search query</p></div>
+          <div class="stat-card"><h2>Internshala</h2><p>Source</p></div>
+        `;
+
+        // Show content as cards
+        const chunks = chunkArray(lines, 5);
+        results.innerHTML = chunks.slice(0, 15).map((chunk, i) => `
+          <div class="job-card">
+            <h3>Result ${i + 1}</h3>
+            <p>${chunk.join(' ').substring(0, 300)}...</p>
+          </div>
+        `).join('');
+
+      } catch (err) {
+        results.innerHTML = `<div class="loading">❌ Error: ${err.message}</div>`;
+      }
+    }
+
+    function chunkArray(arr, size) {
+      const chunks = [];
+      for (let i = 0; i < arr.length; i += size) chunks.push(arr.slice(i, i + size));
+      return chunks;
+    }
+  </script>
+</body>
+</html>
